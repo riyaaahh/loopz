@@ -10,7 +10,9 @@ export function BgMusicPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const userPausedRef = useRef(false);
   const hasStartedPlaybackRef = useRef(false);
+  const playInFlightRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [blockedByPolicy, setBlockedByPolicy] = useState(false);
 
   const ensureStartOffset = useCallback(() => {
     const audio = audioRef.current;
@@ -30,28 +32,44 @@ export function BgMusicPlayer() {
     const audio = audioRef.current;
     if (!audio || userPausedRef.current) return;
 
+    // Sync state immediately if native HTML autoPlay already started before hydration
+    if (!audio.paused) {
+      ensureStartOffset();
+      hasStartedPlaybackRef.current = true;
+      setBlockedByPolicy(false);
+      setIsPlaying(true);
+      return;
+    }
+
+    if (playInFlightRef.current) return;
+
     ensureStartOffset();
     audio.muted = false;
     audio.volume = 0.45;
 
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.then === "function") {
+      playInFlightRef.current = true;
       playPromise
         .then(() => {
+          playInFlightRef.current = false;
           ensureStartOffset();
           hasStartedPlaybackRef.current = true;
+          setBlockedByPolicy(false);
           setIsPlaying(true);
         })
-        .catch(() => {
-          // Browser autoplay policy waiting for first user activation
+        .catch((err: unknown) => {
+          playInFlightRef.current = false;
+          if (err instanceof DOMException && err.name === "NotAllowedError") {
+            setBlockedByPolicy(true);
+          }
         });
     }
   }, [ensureStartOffset]);
 
   useEffect(() => {
     attemptPlay();
-    const retryShort = window.setTimeout(attemptPlay, 120);
-    const retryLater = window.setTimeout(attemptPlay, 450);
+    const retryShort = window.setTimeout(attemptPlay, 150);
 
     const handleUnlock = () => {
       if (!userPausedRef.current && audioRef.current?.paused) {
@@ -63,6 +81,7 @@ export function BgMusicPlayer() {
     window.addEventListener("pointerdown", handleUnlock, opts);
     window.addEventListener("pointerup", handleUnlock, opts);
     window.addEventListener("mousedown", handleUnlock, opts);
+    window.addEventListener("mouseup", handleUnlock, opts);
     window.addEventListener("click", handleUnlock, opts);
     window.addEventListener("touchstart", handleUnlock, opts);
     window.addEventListener("touchend", handleUnlock, opts);
@@ -70,10 +89,10 @@ export function BgMusicPlayer() {
 
     return () => {
       window.clearTimeout(retryShort);
-      window.clearTimeout(retryLater);
       window.removeEventListener("pointerdown", handleUnlock, opts);
       window.removeEventListener("pointerup", handleUnlock, opts);
       window.removeEventListener("mousedown", handleUnlock, opts);
+      window.removeEventListener("mouseup", handleUnlock, opts);
       window.removeEventListener("click", handleUnlock, opts);
       window.removeEventListener("touchstart", handleUnlock, opts);
       window.removeEventListener("touchend", handleUnlock, opts);
@@ -95,6 +114,7 @@ export function BgMusicPlayer() {
         .then(() => {
           ensureStartOffset();
           hasStartedPlaybackRef.current = true;
+          setBlockedByPolicy(false);
           setIsPlaying(true);
         })
         .catch(() => {});
@@ -124,10 +144,6 @@ export function BgMusicPlayer() {
           ensureStartOffset();
           attemptPlay();
         }}
-        onCanPlayThrough={() => {
-          ensureStartOffset();
-          attemptPlay();
-        }}
         onEnded={(e) => {
           e.currentTarget.currentTime = START_AT_SECONDS;
           if (!userPausedRef.current) {
@@ -137,6 +153,7 @@ export function BgMusicPlayer() {
         onPlay={() => {
           ensureStartOffset();
           hasStartedPlaybackRef.current = true;
+          setBlockedByPolicy(false);
           setIsPlaying(true);
         }}
         onPause={() => setIsPlaying(false)}
@@ -147,10 +164,22 @@ export function BgMusicPlayer() {
         onClick={toggleMusic}
         aria-label={isPlaying ? "Pause background music" : "Play background music"}
         initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
+        animate={
+          blockedByPolicy && !isPlaying
+            ? { opacity: 1, y: 0, scale: [1, 1.04, 1] }
+            : { opacity: 1, y: 0, scale: 1 }
+        }
         whileHover={{ scale: 1.04, y: -2 }}
         whileTap={{ scale: 0.95 }}
-        transition={{ duration: 0.45, delay: 0.35 }}
+        transition={
+          blockedByPolicy && !isPlaying
+            ? {
+                opacity: { duration: 0.45, delay: 0.35 },
+                y: { duration: 0.45, delay: 0.35 },
+                scale: { duration: 1.8, repeat: Infinity, ease: "easeInOut" },
+              }
+            : { duration: 0.45, delay: 0.35 }
+        }
         style={{
           position: "fixed",
           left: 20,
@@ -215,7 +244,11 @@ export function BgMusicPlayer() {
               color: isPlaying ? "var(--sage)" : "var(--accent2)",
             }}
           >
-            {isPlaying ? "Aeroplane · Playing ♥" : "Tap for Music ♪"}
+            {isPlaying
+              ? "Aeroplane · Playing ♥"
+              : blockedByPolicy
+                ? "Tap Anywhere for Music ♪"
+                : "Tap for Music ♪"}
           </span>
           {isPlaying && (
             <span
