@@ -33,11 +33,9 @@ const VIDEO_CARD_TINTS = [
 
 export function VideoPinboardScrollSlider({
   videos,
-  onReplaceVideo,
   onInspectVideo,
 }: {
   videos: string[];
-  onReplaceVideo: (index: number, url: string) => void;
   onInspectVideo: (videoSrc: string, label: string) => void;
 }) {
   const shouldReduceMotion = useReducedMotion();
@@ -210,7 +208,6 @@ export function VideoPinboardScrollSlider({
                       kind="video"
                       index={i}
                       label={`Video ${i + 1}`}
-                      onReplace={(url) => onReplaceVideo(i, url)}
                       onInspectVideo={onInspectVideo}
                     />
                     <span

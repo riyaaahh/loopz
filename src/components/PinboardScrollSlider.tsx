@@ -51,10 +51,8 @@ const SLIDER_ITEMS: SliderItem[] = [
 
 export function PinboardScrollSlider({
   photos,
-  onReplacePhoto,
 }: {
   photos: string[];
-  onReplacePhoto: (index: number, url: string) => void;
 }) {
   const shouldReduceMotion = useReducedMotion();
   const runwayRef = useRef<HTMLElement>(null);
@@ -236,7 +234,6 @@ export function PinboardScrollSlider({
             kind="image"
             index={item.photoIdx}
             label={`Pin Memory ${item.photoIdx + 1}`}
-            onReplace={(url) => onReplacePhoto(item.photoIdx, url)}
           />
         </div>
         <div className="pin-footer">

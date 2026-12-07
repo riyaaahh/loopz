@@ -226,33 +226,6 @@ body {
   transform: scale(1.04);
 }
 
-.ph-replace-badge {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  z-index: 4;
-  background: rgba(255, 253, 249, 0.92);
-  backdrop-filter: blur(8px);
-  color: var(--fg);
-  border: 1px solid rgba(226, 152, 174, 0.45);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  box-shadow: 0 4px 12px rgba(82, 42, 58, 0.12);
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  pointer-events: none;
-}
-
-.ph:hover .ph-replace-badge {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 /* Postage Stamp Badge */
 .stamp-badge {
   display: inline-flex;
@@ -892,11 +865,6 @@ body {
   display: grid;
   place-items: center;
   box-shadow: 0 4px 10px rgba(92, 130, 102, 0.22);
-}
-
-.hero-section .ph-replace-badge {
-  bottom: 14px;
-  right: 16px;
 }
 
 @media (max-width: 960px) {

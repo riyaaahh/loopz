@@ -30,11 +30,7 @@ const VIDEO_PILL_STYLES = [
 ];
 
 export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: LoveMagConfig }) {
-  const [photos, setPhotos] = useState<string[]>(initialData.photos);
-  const [videos, setVideos] = useState<string[]>(initialData.videos);
-  const [extraReels, setExtraReels] = useState(initialData.extraReels);
-  const [throwbackPhoto, setThrowbackPhoto] = useState<string>(initialData.throwbackPhoto);
-  const [childhoodPhoto, setChildhoodPhoto] = useState<string>(initialData.childhoodPhoto);
+  const { photos, videos, extraReels, throwbackPhoto, childhoodPhoto } = initialData;
 
   const [showMetSecret, setShowMetSecret] = useState(false);
   const [showChildhoodNote, setShowChildhoodNote] = useState(false);
@@ -92,20 +88,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
   const heroTitleText = `${initialData.heroTitleLine1}${
     initialData.heroTitleLine2 ? ` ${initialData.heroTitleLine2}` : ""
   }`;
-
-  const replacePhoto = (idx: number, url: string) => {
-    setPhotos((prev) => prev.map((item, i) => (i === idx ? url : item)));
-  };
-
-  const replaceVideo = (idx: number, url: string) => {
-    setVideos((prev) => prev.map((item, i) => (i === idx ? url : item)));
-  };
-
-  const replaceExtraReel = (idx: number, url: string) => {
-    setExtraReels((prev) =>
-      prev.map((item, i) => (i === idx ? { ...item, src: url } : item))
-    );
-  };
 
   const handleOpenLetter = () => {
     setLetterOpen(true);
@@ -172,7 +154,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
         him={initialData.him}
         subtitleTag={initialData.subtitleTag}
         titleText={heroTitleText}
-        onReplacePhoto={(url) => replacePhoto(0, url)}
       />
 
       {/* TINY US (CHILDHOOD NOSTALGIA — RIGHT AFTER HERO) */}
@@ -239,7 +220,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
                   kind="image"
                   index={10}
                   label="Tiny Us Childhood"
-                  onReplace={(url) => setChildhoodPhoto(url)}
                 />
               </div>
               <p
@@ -336,7 +316,7 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
       </section>
 
       {/* 00 · SCROLL-TRIGGERED PINBOARD SLIDER */}
-      <PinboardScrollSlider photos={photos} onReplacePhoto={replacePhoto} />
+      <PinboardScrollSlider photos={photos} />
 
       <ScallopDivider label="chapter one" />
 
@@ -422,8 +402,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
                   index={4}
                   label="How we met"
                   hideControls
-                  hideReplaceBadge
-                  onReplace={(url) => replaceExtraReel(4, url)}
                 />
               </motion.div>
             </ScrollParallaxLayer>
@@ -467,8 +445,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
                   index={0}
                   label="Us Two"
                   hideControls
-                  hideReplaceBadge
-                  onReplace={(url) => replaceExtraReel(0, url)}
                 />
               </div>
             </motion.div>
@@ -569,8 +545,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
                   index={7}
                   label="Cutest Duo"
                   hideControls
-                  hideReplaceBadge
-                  onReplace={(url) => replaceVideo(7, url)}
                 />
               </motion.div>
             </div>
@@ -704,7 +678,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
                 kind="image"
                 index={5}
                 label="Then"
-                onReplace={(url) => setThrowbackPhoto(url)}
               />
             </div>
           </ScrollParallaxLayer>
@@ -886,7 +859,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
       <div className="video-showcase-band">
         <VideoPinboardScrollSlider
           videos={videos}
-          onReplaceVideo={replaceVideo}
           onInspectVideo={(videoSrc, label) => setActiveVideo({ src: videoSrc, label })}
         />
 
@@ -924,7 +896,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
                       kind="video"
                       index={idx}
                       label={reel.title}
-                      onReplace={(url) => replaceExtraReel(idx, url)}
                       onInspectVideo={(videoSrc, label) => setActiveVideo({ src: videoSrc, label })}
                     />
                     <span

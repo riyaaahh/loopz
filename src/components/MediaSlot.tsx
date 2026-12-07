@@ -8,9 +8,6 @@ interface MediaSlotProps {
   kind: "image" | "video";
   index: number;
   label: string;
-  onReplace?: (objectUrl: string) => void;
-  /** @deprecated replace UI was removed; prop is ignored */
-  hideReplaceBadge?: boolean;
   onInspectVideo?: (src: string, label: string) => void;
   className?: string;
   objectPosition?: string;

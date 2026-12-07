@@ -15,7 +15,6 @@ interface HeroSectionProps {
   him: string;
   subtitleTag: string;
   titleText: string;
-  onReplacePhoto: (url: string) => void;
 }
 
 const BOKEH_ORBS = [
@@ -39,7 +38,6 @@ export function HeroSection({
   him,
   subtitleTag,
   titleText,
-  onReplacePhoto,
 }: HeroSectionProps) {
   const shouldReduceMotion = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
@@ -72,8 +70,6 @@ export function HeroSection({
               index={0}
               label={`${her} & ${him}`}
               objectPosition="center 55%"
-              hideReplaceBadge
-              onReplace={onReplacePhoto}
             />
           </div>
         </div>
