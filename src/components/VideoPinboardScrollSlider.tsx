@@ -143,10 +143,6 @@ export function VideoPinboardScrollSlider({
           style={{
             width: "100%",
             overflow: shouldReduceMotion ? "auto" : "visible",
-            WebkitMaskImage:
-              "linear-gradient(90deg, transparent 0%, black 4%, black 91%, transparent 97%)",
-            maskImage:
-              "linear-gradient(90deg, transparent 0%, black 4%, black 91%, transparent 97%)",
           }}
         >
           <motion.div
@@ -228,7 +224,6 @@ export function VideoPinboardScrollSlider({
                         color: style.pillColor,
                         background: style.pillBg,
                         border: `1px solid ${style.pillBorder}`,
-                        backdropFilter: "blur(8px)",
                         padding: "3px 11px",
                         borderRadius: 999,
                         pointerEvents: "none",

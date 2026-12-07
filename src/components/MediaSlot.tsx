@@ -29,8 +29,10 @@ export function MediaSlot({
   hideControls = false,
 }: MediaSlotProps) {
   const [erroredSrc, setErroredSrc] = useState<string | null>(null);
+  const [readySrc, setReadySrc] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(true);
-  const [shouldLoad, setShouldLoad] = useState(false);
+  const [shouldAttachSrc, setShouldAttachSrc] = useState(false);
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -39,6 +41,7 @@ export function MediaSlot({
 
   const hasError = Boolean(src) && erroredSrc === src;
   const showMedia = Boolean(src) && !hasError;
+  const isVideoReady = kind === "video" && readySrc === src;
 
   useEffect(() => {
     isMutedRef.current = isMuted;
@@ -66,16 +69,12 @@ export function MediaSlot({
       vid.setAttribute("muted", "");
     }
 
-    if (vid.networkState === 0) {
-      vid.load();
-    }
-
     if (vid.paused) {
       const playPromise = vid.play();
       if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch((err: unknown) => {
           const name = err instanceof DOMException ? err.name : "";
-          // If unmuted autoplay is blocked, fall back to muted autoplay so motion never stalls
+          // Fall back to muted autoplay so motion never stalls if unmuted play was blocked
           if (name === "NotAllowedError" || !vid.muted) {
             vid.muted = true;
             vid.setAttribute("muted", "");
@@ -104,27 +103,41 @@ export function MediaSlot({
   }, []);
 
   useEffect(() => {
-    if (kind !== "video" || !showMedia || !videoRef.current) return;
+    if (kind !== "video" || !showMedia || !containerRef.current) return;
 
-    const io = new IntersectionObserver(
+    // 1. Pre-attach src shortly before scrolling into view (both vertically & horizontally)
+    //    so Chrome never fires 19 competing HTTP range downloads on first paint.
+    const loadObserver = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          inViewRef.current = entry.isIntersecting;
+        for (const entry of entries) {
           if (entry.isIntersecting) {
-            setShouldLoad(true);
-            tryPlay();
-          } else if (videoRef.current && !videoRef.current.paused) {
-            // Pause far-offscreen videos so Chrome never starves active video decoders/sockets
-            videoRef.current.pause();
+            setShouldAttachSrc(true);
+            loadObserver.disconnect();
+            break;
           }
-        });
+        }
       },
-      { rootMargin: "450px 0px", threshold: 0 }
+      { rootMargin: "1100px 850px", threshold: 0 }
     );
 
-    if (containerRef.current) {
-      io.observe(containerRef.current);
-    }
+    // 2. Play only videos near/inside the active viewport so GPU decoders stay lag-free.
+    const playObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          inViewRef.current = entry.isIntersecting;
+          if (entry.isIntersecting) {
+            setShouldAttachSrc(true);
+            tryPlay();
+          } else if (videoRef.current && !videoRef.current.paused) {
+            videoRef.current.pause();
+          }
+        }
+      },
+      { rootMargin: "120px 160px", threshold: 0.08 }
+    );
+
+    loadObserver.observe(containerRef.current);
+    playObserver.observe(containerRef.current);
 
     const handleResume = () => {
       if (!document.hidden && inViewRef.current) {
@@ -132,25 +145,14 @@ export function MediaSlot({
       }
     };
 
-    const retryTimer = window.setInterval(() => {
-      const vid = videoRef.current;
-      if (vid && inViewRef.current && !document.hidden && vid.paused) {
-        tryPlay();
-      }
-    }, 800);
-
     document.addEventListener("visibilitychange", handleResume);
     window.addEventListener("focus", handleResume);
-    window.addEventListener("pointerdown", handleResume, { passive: true });
-    window.addEventListener("touchstart", handleResume, { passive: true });
 
     return () => {
-      io.disconnect();
-      window.clearInterval(retryTimer);
+      loadObserver.disconnect();
+      playObserver.disconnect();
       document.removeEventListener("visibilitychange", handleResume);
       window.removeEventListener("focus", handleResume);
-      window.removeEventListener("pointerdown", handleResume);
-      window.removeEventListener("touchstart", handleResume);
     };
   }, [kind, showMedia, src, tryPlay]);
 
@@ -159,12 +161,13 @@ export function MediaSlot({
     if (!file) return;
     const url = URL.createObjectURL(file);
     setErroredSrc(null);
+    setReadySrc(null);
+    setShouldAttachSrc(true);
     onReplace(url);
   };
 
   const controlButtonStyle = {
-    background: "rgba(255, 248, 245, 0.88)",
-    backdropFilter: "blur(10px)",
+    background: "rgba(255, 249, 247, 0.94)",
     color: "#3b242d",
     border: "1px solid rgba(240, 140, 168, 0.45)",
     borderRadius: 999,
@@ -184,7 +187,7 @@ export function MediaSlot({
       onClick={() => {
         if (kind === "video" && showMedia) {
           inViewRef.current = true;
-          setShouldLoad(true);
+          setShouldAttachSrc(true);
           tryPlay();
         } else if (!hideReplaceBadge) {
           inputRef.current?.click();
@@ -194,23 +197,29 @@ export function MediaSlot({
       {showMedia ? (
         kind === "video" ? (
           <>
+            {!isVideoReady && <div className="ph-shimmer" aria-hidden="true" />}
             <video
               ref={attachVideoRef}
-              src={src}
-              autoPlay={shouldLoad}
+              src={shouldAttachSrc ? src : undefined}
+              autoPlay={shouldAttachSrc}
               muted={isMuted}
               loop
               playsInline
-              preload={shouldLoad ? "auto" : "metadata"}
-              onLoadedMetadata={() => tryPlay()}
-              onLoadedData={() => tryPlay()}
-              onCanPlay={() => tryPlay()}
-              onCanPlayThrough={() => tryPlay()}
-              onPause={() => {
-                if (!document.hidden && inViewRef.current) {
-                  tryPlay();
-                }
+              disablePictureInPicture
+              disableRemotePlayback
+              preload={shouldAttachSrc ? "auto" : "none"}
+              style={{
+                opacity: isVideoReady ? 1 : 0,
               }}
+              onLoadedData={() => {
+                setReadySrc(src);
+                tryPlay();
+              }}
+              onCanPlay={() => {
+                setReadySrc(src);
+                tryPlay();
+              }}
+              onPlaying={() => setReadySrc(src)}
               onEnded={(e) => {
                 e.currentTarget.currentTime = 0;
                 tryPlay();
@@ -225,8 +234,7 @@ export function MediaSlot({
                 zIndex: 1,
                 pointerEvents: "none",
                 background:
-                  "linear-gradient(180deg, rgba(45, 27, 34, 0.3) 0%, rgba(232, 122, 154, 0.08) 26%, rgba(255, 255, 255, 0) 52%, rgba(92, 130, 102, 0.14) 74%, rgba(38, 22, 28, 0.68) 100%)",
-                boxShadow: "inset 0 0 28px rgba(255, 236, 214, 0.18)",
+                  "linear-gradient(180deg, rgba(45, 27, 34, 0.28) 0%, rgba(232, 122, 154, 0.06) 26%, rgba(255, 255, 255, 0) 52%, rgba(92, 130, 102, 0.12) 74%, rgba(38, 22, 28, 0.62) 100%)",
               }}
             />
             {!hideControls && (
@@ -297,6 +305,9 @@ export function MediaSlot({
             <img
               src={src}
               alt={label}
+              loading={hideReplaceBadge && index === 0 ? "eager" : "lazy"}
+              fetchPriority={hideReplaceBadge && index === 0 ? "high" : undefined}
+              decoding="async"
               onError={() => setErroredSrc(src)}
               style={objectPosition ? { objectPosition } : undefined}
             />

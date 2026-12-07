@@ -51,6 +51,44 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    // Gently warm moov headers & opening frames of video clips 2 at a time after Hero loads
+    const navConn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (navConn?.saveData) return;
+
+    const controller = new AbortController();
+    const urls = Array.from(
+      new Set([
+        initialData.extraReels[4]?.src,
+        initialData.extraReels[0]?.src,
+        initialData.videos[7],
+        ...initialData.videos,
+        ...initialData.extraReels.map((r) => r.src),
+      ])
+    ).filter((u): u is string => Boolean(u && u.startsWith("/")));
+
+    const timer = window.setTimeout(async () => {
+      const BATCH_SIZE = 2;
+      for (let i = 0; i < urls.length; i += BATCH_SIZE) {
+        if (controller.signal.aborted) break;
+        const batch = urls.slice(i, i + BATCH_SIZE);
+        await Promise.allSettled(
+          batch.map((url) =>
+            fetch(url, {
+              headers: { Range: "bytes=0-262143" },
+              signal: controller.signal,
+            })
+          )
+        );
+      }
+    }, 1100);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [initialData.extraReels, initialData.videos]);
+
   const heroTitleText = `${initialData.heroTitleLine1}${
     initialData.heroTitleLine2 ? ` ${initialData.heroTitleLine2}` : ""
   }`;
@@ -901,7 +939,6 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
                         color: pillStyle.color,
                         background: pillStyle.bg,
                         border: `1px solid ${pillStyle.border}`,
-                        backdropFilter: "blur(8px)",
                         padding: "4px 14px",
                         borderRadius: 999,
                         pointerEvents: "none",

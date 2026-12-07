@@ -159,8 +159,27 @@ body {
   height: 100%;
   background: var(--ph);
   overflow: hidden;
+  contain: layout paint;
   color: var(--mut);
   cursor: pointer;
+}
+
+@keyframes phShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.ph-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(110deg, #f9edf0 25%, #fff7f9 45%, #f5e6ea 65%);
+  background-size: 220% 100%;
+  animation: phShimmer 1.35s ease-in-out infinite;
 }
 
 .ph-empty {
@@ -195,7 +214,9 @@ body {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
 }
 
 .reel-card:hover .ph video,

@@ -297,12 +297,9 @@ export function PinboardScrollSlider({
 
         <div
           style={{
+            position: "relative",
             width: "100%",
             overflow: shouldReduceMotion ? "auto" : "visible",
-            WebkitMaskImage:
-              "linear-gradient(90deg, transparent 0%, black 4%, black 91%, transparent 97%)",
-            maskImage:
-              "linear-gradient(90deg, transparent 0%, black 4%, black 91%, transparent 97%)",
           }}
         >
           <motion.div
@@ -319,6 +316,32 @@ export function PinboardScrollSlider({
           >
             {cardsMarkup}
           </motion.div>
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: "4vw",
+              background: "linear-gradient(to right, #ffffff, transparent)",
+              pointerEvents: "none",
+              zIndex: 5,
+            }}
+          />
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: "8vw",
+              background: "linear-gradient(to left, #ffffff 28%, transparent)",
+              pointerEvents: "none",
+              zIndex: 5,
+            }}
+          />
         </div>
 
         {/* Soft Scroll-Triggered Progress Track */}
