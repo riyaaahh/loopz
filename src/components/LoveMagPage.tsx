@@ -9,6 +9,7 @@ import {
   ScallopDivider,
   SparkleCursorTrail,
 } from "./CuteSurprises";
+import { HeroSection } from "./HeroSection";
 import { MediaLightbox } from "./MediaLightbox";
 import { MediaSlot } from "./MediaSlot";
 import {
@@ -127,194 +128,14 @@ export function LoveMagPage({ initialData = LOVE_MAG_DATA }: { initialData?: Lov
       <MediaLightbox video={activeVideo} onClose={() => setActiveVideo(null)} />
 
       {/* HERO COVER (FULL-SCREEN WITH SMOOTH CINEMATIC ANIMATIONS) */}
-      <section className="hero-section">
-        <div className="hero-bg">
-          <div style={{ position: "absolute", inset: 0 }}>
-            <MediaSlot
-              src={photos[0]}
-              kind="image"
-              index={0}
-              label={`${initialData.her} & ${initialData.him}`}
-              objectPosition="center 55%"
-              hideReplaceBadge
-              onReplace={(url) => replacePhoto(0, url)}
-            />
-          </div>
-        </div>
-
-        <div className="hero-sh" />
-
-        {/* Ambient Warm Rose & Buttercream Halo */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "radial-gradient(circle at 52% 24%, rgba(255, 224, 178, 0.2), transparent 48%), radial-gradient(circle at 50% 85%, rgba(255, 182, 206, 0.26), transparent 54%)",
-            pointerEvents: "none",
-            zIndex: 1,
-          }}
-        />
-
-        {/* Soft Floating Bokeh Light Motes */}
-        <div
-          aria-hidden="true"
-          style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2 }}
-        >
-          {[
-            { left: "14%", top: "76%", size: 8, dur: 9, delay: 0, color: "rgba(255, 206, 222, 0.65)" },
-            { left: "28%", top: "82%", size: 6, dur: 11, delay: 1.2, color: "rgba(255, 232, 180, 0.6)" },
-            { left: "44%", top: "72%", size: 7, dur: 10, delay: 0.6, color: "rgba(255, 206, 222, 0.55)" },
-            { left: "66%", top: "80%", size: 9, dur: 12, delay: 1.8, color: "rgba(255, 232, 180, 0.6)" },
-            { left: "82%", top: "74%", size: 6, dur: 9.5, delay: 0.9, color: "rgba(210, 234, 206, 0.65)" },
-          ].map((orb, idx) => (
-            <motion.span
-              key={idx}
-              initial={{ opacity: 0, y: 0 }}
-              animate={{ opacity: [0, 0.75, 0], y: -110 }}
-              transition={{
-                duration: orb.dur,
-                delay: orb.delay,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              style={{
-                position: "absolute",
-                left: orb.left,
-                top: orb.top,
-                width: orb.size,
-                height: orb.size,
-                borderRadius: "50%",
-                background: orb.color,
-                boxShadow: `0 0 16px ${orb.color}`,
-              }}
-            />
-          ))}
-        </div>
-
-        {/* Top Bar */}
-        <header className="hero-topbar">
-          <motion.div
-            initial={{ opacity: 0, y: -14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-            className="font-italiana"
-            style={{
-              fontSize: "clamp(20px, 2.5vw, 34px)",
-              margin: 0,
-              lineHeight: 1,
-              color: "#fff8fa",
-              background: "rgba(255, 240, 245, 0.18)",
-              border: "1px solid rgba(255, 224, 234, 0.42)",
-              backdropFilter: "blur(12px)",
-              padding: "9px 18px",
-              borderRadius: 999,
-              boxShadow: "0 8px 24px rgba(46, 20, 32, 0.22)",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <span>For {initialData.her}</span>
-            <motion.span
-              aria-hidden="true"
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-              style={{
-                color: "#ffb6cc",
-                fontSize: "0.62em",
-                display: "inline-block",
-                textShadow: "0 0 14px rgba(255, 182, 204, 0.75)",
-              }}
-            >
-              ♥
-            </motion.span>
-          </motion.div>
-
-          <motion.span
-            initial={{ opacity: 0, y: -14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.2em",
-              textTransform: "uppercase",
-              color: "#fff6f9",
-              background: "rgba(255, 240, 245, 0.16)",
-              border: "1px solid rgba(255, 224, 234, 0.38)",
-              backdropFilter: "blur(12px)",
-              padding: "8px 16px",
-              borderRadius: 999,
-            }}
-          >
-            {initialData.subtitleTag} ✦
-          </motion.span>
-        </header>
-
-        {/* Smooth Centered Display Title */}
-        <div className="hero-center">
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-            }}
-          >
-            <motion.h1
-              className="font-italiana"
-              aria-label={heroTitleText}
-              initial={{ opacity: 0, y: 22 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.85, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              style={{
-                margin: 0,
-                color: "#fffaf8",
-                fontSize: "clamp(36px, 6.4vw, 92px)",
-                lineHeight: 1,
-                textAlign: "center",
-                whiteSpace: "nowrap",
-                textShadow: "0 8px 34px rgba(46, 20, 32, 0.58)",
-              }}
-            >
-              {heroTitleText.split("").map((char, idx) => {
-                const isHighlight = /\d/.test(char);
-                return (
-                  <span
-                    key={`${char}-${idx}`}
-                    style={{
-                      display: "inline-block",
-                      minWidth: char === " " ? "0.28em" : undefined,
-                      color: isHighlight ? "#ffb8cd" : undefined,
-                      textShadow: isHighlight
-                        ? "0 0 28px rgba(255, 184, 205, 0.82)"
-                        : undefined,
-                    }}
-                  >
-                    {char === " " ? "\u00A0" : char}
-                  </span>
-                );
-              })}
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="font-great-vibes"
-              style={{
-                margin: "6px 0 0",
-                fontSize: "clamp(30px, 4vw, 48px)",
-                color: "#ffd6e3",
-                textShadow: "0 4px 18px rgba(46, 20, 32, 0.65)",
-              }}
-            >
-              {initialData.her} ♥
-            </motion.p>
-          </div>
-        </div>
-      </section>
+      <HeroSection
+        photoSrc={photos[0]}
+        her={initialData.her}
+        him={initialData.him}
+        subtitleTag={initialData.subtitleTag}
+        titleText={heroTitleText}
+        onReplacePhoto={(url) => replacePhoto(0, url)}
+      />
 
       {/* TINY US (CHILDHOOD NOSTALGIA — RIGHT AFTER HERO) */}
       <section id="childhood" className="childhood-grid">
