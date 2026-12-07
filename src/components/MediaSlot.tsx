@@ -13,6 +13,7 @@ interface MediaSlotProps {
   className?: string;
   objectPosition?: string;
   hideReplaceBadge?: boolean;
+  hideControls?: boolean;
 }
 
 export function MediaSlot({
@@ -25,13 +26,15 @@ export function MediaSlot({
   className = "",
   objectPosition,
   hideReplaceBadge = false,
+  hideControls = false,
 }: MediaSlotProps) {
   const [erroredSrc, setErroredSrc] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(true);
+  const [shouldLoad, setShouldLoad] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const inViewRef = useRef<boolean>(true);
+  const inViewRef = useRef<boolean>(false);
   const isMutedRef = useRef<boolean>(true);
 
   const hasError = Boolean(src) && erroredSrc === src;
@@ -52,7 +55,7 @@ export function MediaSlot({
 
   const tryPlay = useCallback(() => {
     const vid = videoRef.current;
-    if (!vid || kind !== "video" || !showMedia) return;
+    if (!vid || kind !== "video" || !showMedia || !inViewRef.current) return;
 
     vid.defaultMuted = true;
     vid.playsInline = true;
@@ -63,13 +66,19 @@ export function MediaSlot({
       vid.setAttribute("muted", "");
     }
 
+    if (vid.networkState === 0) {
+      vid.load();
+    }
+
     if (vid.paused) {
       const playPromise = vid.play();
       if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
+        playPromise.catch((err: unknown) => {
+          const name = err instanceof DOMException ? err.name : "";
           // If unmuted autoplay is blocked, fall back to muted autoplay so motion never stalls
-          if (!vid.muted) {
+          if (name === "NotAllowedError" || !vid.muted) {
             vid.muted = true;
+            vid.setAttribute("muted", "");
             isMutedRef.current = true;
             setIsMuted(true);
             vid.play().catch(() => {});
@@ -85,32 +94,32 @@ export function MediaSlot({
       el.defaultMuted = true;
       el.muted = isMutedRef.current;
       el.playsInline = true;
-      el.autoplay = true;
       el.loop = true;
       if (isMutedRef.current) {
         el.setAttribute("muted", "");
       }
       el.setAttribute("playsinline", "");
       el.setAttribute("webkit-playsinline", "");
-      el.setAttribute("autoplay", "");
     }
   }, []);
 
   useEffect(() => {
     if (kind !== "video" || !showMedia || !videoRef.current) return;
 
-    tryPlay();
-
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           inViewRef.current = entry.isIntersecting;
           if (entry.isIntersecting) {
+            setShouldLoad(true);
             tryPlay();
+          } else if (videoRef.current && !videoRef.current.paused) {
+            // Pause far-offscreen videos so Chrome never starves active video decoders/sockets
+            videoRef.current.pause();
           }
         });
       },
-      { rootMargin: "700px 0px", threshold: 0 }
+      { rootMargin: "450px 0px", threshold: 0 }
     );
 
     if (containerRef.current) {
@@ -123,6 +132,13 @@ export function MediaSlot({
       }
     };
 
+    const retryTimer = window.setInterval(() => {
+      const vid = videoRef.current;
+      if (vid && inViewRef.current && !document.hidden && vid.paused) {
+        tryPlay();
+      }
+    }, 800);
+
     document.addEventListener("visibilitychange", handleResume);
     window.addEventListener("focus", handleResume);
     window.addEventListener("pointerdown", handleResume, { passive: true });
@@ -130,6 +146,7 @@ export function MediaSlot({
 
     return () => {
       io.disconnect();
+      window.clearInterval(retryTimer);
       document.removeEventListener("visibilitychange", handleResume);
       window.removeEventListener("focus", handleResume);
       window.removeEventListener("pointerdown", handleResume);
@@ -146,7 +163,7 @@ export function MediaSlot({
   };
 
   const controlButtonStyle = {
-    background: "rgba(255, 248, 245, 0.86)",
+    background: "rgba(255, 248, 245, 0.88)",
     backdropFilter: "blur(10px)",
     color: "#3b242d",
     border: "1px solid rgba(240, 140, 168, 0.45)",
@@ -166,6 +183,8 @@ export function MediaSlot({
       style={hideReplaceBadge ? { cursor: "default" } : undefined}
       onClick={() => {
         if (kind === "video" && showMedia) {
+          inViewRef.current = true;
+          setShouldLoad(true);
           tryPlay();
         } else if (!hideReplaceBadge) {
           inputRef.current?.click();
@@ -178,14 +197,15 @@ export function MediaSlot({
             <video
               ref={attachVideoRef}
               src={src}
-              autoPlay
+              autoPlay={shouldLoad}
               muted={isMuted}
               loop
               playsInline
-              preload="auto"
+              preload={shouldLoad ? "auto" : "metadata"}
               onLoadedMetadata={() => tryPlay()}
               onLoadedData={() => tryPlay()}
               onCanPlay={() => tryPlay()}
+              onCanPlayThrough={() => tryPlay()}
               onPause={() => {
                 if (!document.hidden && inViewRef.current) {
                   tryPlay();
@@ -198,64 +218,78 @@ export function MediaSlot({
               onError={() => setErroredSrc(src)}
             />
             <div
+              aria-hidden="true"
               style={{
                 position: "absolute",
-                top: 10,
-                right: 10,
-                zIndex: 5,
-                display: "flex",
-                gap: 6,
+                inset: 0,
+                zIndex: 1,
+                pointerEvents: "none",
+                background:
+                  "linear-gradient(180deg, rgba(45, 27, 34, 0.3) 0%, rgba(232, 122, 154, 0.08) 26%, rgba(255, 255, 255, 0) 52%, rgba(92, 130, 102, 0.14) 74%, rgba(38, 22, 28, 0.68) 100%)",
+                boxShadow: "inset 0 0 28px rgba(255, 236, 214, 0.18)",
               }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                aria-label={isMuted ? "Unmute video" : "Mute video"}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsMuted((prev) => {
-                    const next = !prev;
-                    isMutedRef.current = next;
-                    if (videoRef.current) {
-                      videoRef.current.muted = next;
-                      if (!next) {
-                        videoRef.current.play().catch(() => {});
-                      }
-                    }
-                    return next;
-                  });
+            />
+            {!hideControls && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: 10,
+                  right: 10,
+                  zIndex: 5,
+                  display: "flex",
+                  gap: 6,
                 }}
-                style={controlButtonStyle}
+                onClick={(e) => e.stopPropagation()}
               >
-                {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-              </button>
-              {onInspectVideo && (
                 <button
                   type="button"
-                  aria-label="Expand video"
+                  aria-label={isMuted ? "Unmute video" : "Mute video"}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onInspectVideo(src, label || `Memory Video ${index + 1}`);
+                    setIsMuted((prev) => {
+                      const next = !prev;
+                      isMutedRef.current = next;
+                      if (videoRef.current) {
+                        videoRef.current.muted = next;
+                        if (!next) {
+                          videoRef.current.play().catch(() => {});
+                        }
+                      }
+                      return next;
+                    });
                   }}
                   style={controlButtonStyle}
                 >
-                  <Maximize2 size={14} />
+                  {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                 </button>
-              )}
-              {!hideReplaceBadge && (
-                <button
-                  type="button"
-                  aria-label="Replace video"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    inputRef.current?.click();
-                  }}
-                  style={controlButtonStyle}
-                >
-                  <Upload size={14} />
-                </button>
-              )}
-            </div>
+                {onInspectVideo && (
+                  <button
+                    type="button"
+                    aria-label="Expand video"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInspectVideo(src, label || `Memory Video ${index + 1}`);
+                    }}
+                    style={controlButtonStyle}
+                  >
+                    <Maximize2 size={14} />
+                  </button>
+                )}
+                {!hideReplaceBadge && (
+                  <button
+                    type="button"
+                    aria-label="Replace video"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      inputRef.current?.click();
+                    }}
+                    style={controlButtonStyle}
+                  >
+                    <Upload size={14} />
+                  </button>
+                )}
+              </div>
+            )}
           </>
         ) : (
           <>
