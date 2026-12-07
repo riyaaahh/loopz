@@ -16,7 +16,7 @@ const VIDEO_PIN_TAGS = [
   "pov: us ✦",
   "tension free laugh",
   "golden hour",
-  "always you",
+  "little surprise",
   "cute chaos",
   "little moment",
   "my person ♥",
