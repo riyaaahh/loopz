@@ -329,6 +329,16 @@ body {
   overflow: hidden;
 }
 
+.pin-media img {
+  transform: scale(var(--pin-zoom, 1.06));
+  transform-origin: var(--pin-origin, center);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pin-card:hover .pin-media img {
+  transform: scale(calc(var(--pin-zoom, 1.06) + 0.06));
+}
+
 .pin-footer {
   display: flex;
   align-items: center;

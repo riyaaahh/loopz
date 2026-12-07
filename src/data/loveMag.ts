@@ -95,6 +95,7 @@ export const LOVE_MAG_DATA: LoveMagConfig = {
     "/photos/photo-16.jpeg",
     "/photos/photo-17.jpeg",
     "/photos/photo-18.jpeg",
+    "/photos/photo-19.jpeg",
   ],
   videos: [
     "/videos/video-1.mp4",
@@ -169,9 +170,9 @@ export const LOVE_MAG_DATA: LoveMagConfig = {
   ],
   extraReels: [
     { src: "/videos/reel-1.mp4", title: "Sharing plates & smiles" },
-    { src: "/videos/reel-2.mp4", title: "Golden hour closeness" },
+    { src: "/videos/reel-2.mp4", title: "first ride with u" },
     { src: "/videos/reel-3.mp4", title: "Bicycle rides together" },
-    { src: "/videos/reel-4.mp4", title: "Qberry Café hangout" },
+    { src: "/videos/reel-4.mp4", title: "love to make u smile" },
     { src: "/videos/reel-5.mp4", title: "Classroom window talks" },
     { src: "/videos/reel-6.mp4", title: "Goofy filter moments" },
   ],

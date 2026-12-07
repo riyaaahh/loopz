@@ -1,18 +1,19 @@
 "use client";
 
-import { Heart, Maximize2, Upload, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Heart, Maximize2, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface MediaSlotProps {
   src: string;
   kind: "image" | "video";
   index: number;
   label: string;
-  onReplace: (objectUrl: string) => void;
+  onReplace?: (objectUrl: string) => void;
+  /** @deprecated replace UI was removed; prop is ignored */
+  hideReplaceBadge?: boolean;
   onInspectVideo?: (src: string, label: string) => void;
   className?: string;
   objectPosition?: string;
-  hideReplaceBadge?: boolean;
   hideControls?: boolean;
 }
 
@@ -21,11 +22,9 @@ export function MediaSlot({
   kind,
   index,
   label,
-  onReplace,
   onInspectVideo,
   className = "",
   objectPosition,
-  hideReplaceBadge = false,
   hideControls = false,
 }: MediaSlotProps) {
   const [erroredSrc, setErroredSrc] = useState<string | null>(null);
@@ -35,7 +34,6 @@ export function MediaSlot({
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const inViewRef = useRef<boolean>(false);
   const isMutedRef = useRef<boolean>(true);
 
@@ -156,16 +154,6 @@ export function MediaSlot({
     };
   }, [kind, showMedia, src, tryPlay]);
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setErroredSrc(null);
-    setReadySrc(null);
-    setShouldAttachSrc(true);
-    onReplace(url);
-  };
-
   const controlButtonStyle = {
     background: "rgba(255, 249, 247, 0.94)",
     color: "#3b242d",
@@ -183,14 +171,12 @@ export function MediaSlot({
     <div
       ref={containerRef}
       className={`ph ${className}`}
-      style={hideReplaceBadge ? { cursor: "default" } : undefined}
+      style={{ cursor: "default" }}
       onClick={() => {
         if (kind === "video" && showMedia) {
           inViewRef.current = true;
           setShouldAttachSrc(true);
           tryPlay();
-        } else if (!hideReplaceBadge) {
-          inputRef.current?.click();
         }
       }}
     >
@@ -283,19 +269,6 @@ export function MediaSlot({
                     <Maximize2 size={14} />
                   </button>
                 )}
-                {!hideReplaceBadge && (
-                  <button
-                    type="button"
-                    aria-label="Replace video"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      inputRef.current?.click();
-                    }}
-                    style={controlButtonStyle}
-                  >
-                    <Upload size={14} />
-                  </button>
-                )}
               </div>
             )}
           </>
@@ -305,13 +278,12 @@ export function MediaSlot({
             <img
               src={src}
               alt={label}
-              loading={hideReplaceBadge && index === 0 ? "eager" : "lazy"}
-              fetchPriority={hideReplaceBadge && index === 0 ? "high" : undefined}
+              loading={index === 0 ? "eager" : "lazy"}
+              fetchPriority={index === 0 ? "high" : undefined}
               decoding="async"
               onError={() => setErroredSrc(src)}
               style={objectPosition ? { objectPosition } : undefined}
             />
-            {!hideReplaceBadge && <span className="ph-replace-badge">Replace ♥</span>}
           </>
         )
       ) : (
@@ -322,14 +294,6 @@ export function MediaSlot({
           </span>
         </span>
       )}
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept={kind === "video" ? "video/*" : "image/*"}
-        onChange={handleFileChange}
-        style={{ display: "none" }}
-      />
     </div>
   );
 }

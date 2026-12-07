@@ -14,7 +14,7 @@ import { RevealBlock } from "./MotionPrimitives";
 const VIDEO_PIN_TAGS = [
   "core memory ♥",
   "pov: us ✦",
-  "favorite laugh",
+  "tension free laugh",
   "golden hour",
   "always you",
   "cute chaos",

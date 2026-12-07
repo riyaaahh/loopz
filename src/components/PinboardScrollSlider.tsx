@@ -16,35 +16,37 @@ type Tone = "rose" | "sage" | "butter" | "lilac";
 
 type SliderItem =
   | {
-      kind: "photo";
-      id: string;
-      photoIdx: number;
-      aspect: string;
-      caption: string;
-      likes: number;
-      tape: "" | "pink" | "sage" | "butter" | "lilac";
-      tone: Tone;
-    }
+    kind: "photo";
+    id: string;
+    photoIdx: number;
+    aspect: string;
+    caption: string;
+    likes: number;
+    tape: "" | "pink" | "sage" | "butter" | "lilac";
+    tone: Tone;
+    zoom?: number;
+    focus?: string;
+  }
   | { kind: "gingham"; id: string }
   | { kind: "quote"; id: string };
 
 const SLIDER_ITEMS: SliderItem[] = [
   { kind: "photo", id: "p-1", photoIdx: 1, aspect: "3 / 4", caption: "always glowing ♥", likes: 24, tape: "pink", tone: "rose" },
   { kind: "gingham", id: "editorial-gingham" },
-  { kind: "photo", id: "p-11", photoIdx: 11, aspect: "3 / 4", caption: "softest smiles ♥", likes: 26, tape: "lilac", tone: "lilac" },
-  { kind: "photo", id: "p-12", photoIdx: 12, aspect: "3 / 4", caption: "just us two ♡", likes: 31, tape: "butter", tone: "butter" },
+  { kind: "photo", id: "p-11", photoIdx: 11, aspect: "3 / 4", caption: "pic in panic ♥", likes: 26, tape: "lilac", tone: "lilac" },
+  { kind: "photo", id: "p-12", photoIdx: 12, aspect: "3 / 4", caption: "our little achievement ♡", likes: 31, tape: "butter", tone: "butter" },
   { kind: "photo", id: "p-10", photoIdx: 10, aspect: "3 / 4", caption: "golden days ✦", likes: 29, tape: "sage", tone: "sage" },
   { kind: "photo", id: "p-2", photoIdx: 2, aspect: "1 / 1", caption: "candid moments ✦", likes: 19, tape: "", tone: "butter" },
   { kind: "photo", id: "p-15", photoIdx: 15, aspect: "3 / 4", caption: "core memory ♥", likes: 25, tape: "pink", tone: "rose" },
   { kind: "quote", id: "editorial-quote" },
-  { kind: "photo", id: "p-13", photoIdx: 13, aspect: "4 / 3", caption: "favorite frame ♥", likes: 22, tape: "butter", tone: "butter" },
-  { kind: "photo", id: "p-3", photoIdx: 3, aspect: "4 / 3", caption: "sweetest days ✦", likes: 23, tape: "sage", tone: "sage" },
+  { kind: "photo", id: "p-13", photoIdx: 13, aspect: "4 / 3", caption: "secret moments ♥", likes: 22, tape: "butter", tone: "butter" },
+  { kind: "photo", id: "p-3", photoIdx: 3, aspect: "4 / 3", caption: "Valli dayy✦", likes: 23, tape: "sage", tone: "sage" },
   { kind: "photo", id: "p-4", photoIdx: 4, aspect: "4 / 3", caption: "sweetest chapter ✦", likes: 27, tape: "sage", tone: "sage" },
   { kind: "photo", id: "p-14", photoIdx: 14, aspect: "3 / 4", caption: "my favorite view ♥", likes: 35, tape: "butter", tone: "rose" },
   { kind: "photo", id: "p-16", photoIdx: 16, aspect: "3 / 4", caption: "pure happiness ♡", likes: 33, tape: "", tone: "lilac" },
-  { kind: "photo", id: "p-5", photoIdx: 5, aspect: "3 / 4", caption: "endless love ♥", likes: 30, tape: "", tone: "lilac" },
+  { kind: "photo", id: "p-5", photoIdx: 5, aspect: "3 / 4", caption: "where we started. ♥", likes: 30, tape: "", tone: "lilac" },
   { kind: "photo", id: "p-17", photoIdx: 17, aspect: "3 / 4", caption: "always together ✦", likes: 28, tape: "", tone: "butter" },
-  { kind: "photo", id: "p-9", photoIdx: 9, aspect: "4 / 3", caption: "every moment feels like magic ✦", likes: 32, tape: "butter", tone: "butter" },
+  { kind: "photo", id: "p-19", photoIdx: 18, aspect: "3 / 4", caption: "us being us ✦", likes: 32, tape: "butter", tone: "butter", zoom: 1.6, focus: "52% 60%" },
 ];
 
 export function PinboardScrollSlider({
@@ -198,7 +200,7 @@ export function PinboardScrollSlider({
         className={`pin-card tone-${item.tone}`}
         style={{
           flex: "0 0 auto",
-          width: isWide ? "clamp(284px, 27vw, 348px)" : "clamp(242px, 22vw, 296px)",
+          width: isWide ? "clamp(320px, 31vw, 410px)" : "clamp(270px, 25vw, 340px)",
           marginTop: verticalOffset,
         }}
         initial={{ opacity: 0, y: 26, rotate: tilt }}
@@ -223,7 +225,10 @@ export function PinboardScrollSlider({
           className="pin-media"
           style={{
             aspectRatio: item.aspect,
-            maxHeight: "43svh",
+            maxHeight: "52svh",
+            ...(item.zoom
+              ? ({ "--pin-zoom": item.zoom, "--pin-origin": item.focus } as React.CSSProperties)
+              : {}),
           }}
         >
           <MediaSlot
@@ -271,7 +276,7 @@ export function PinboardScrollSlider({
         }}
       >
         <RevealBlock y={22}>
-          <div style={{ textAlign: "center", marginBottom: 24, padding: "0 6vw" }}>
+          <div style={{ textAlign: "center", marginBottom: 14, padding: "0 6vw" }}>
             <span className="cute-pill" style={{ marginBottom: 10 }}>
               00 · Our Aesthetic Board · Tap ♥ to Save
             </span>
